@@ -25,6 +25,9 @@
 
 #include "rt_config.h"
 
+/* Net-task requests dropped because the mailbox was full (see tasklet_hi_schedule). */
+volatile unsigned int rt_nettask_drops = 0;
+
 
 /*
 ========================================================================
