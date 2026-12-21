@@ -11,6 +11,7 @@
 #include <network.h>
 #include <arpa/inet.h>
 #include <string.h>
+#include <errno.h>
 #include <stdio.h>
 #include <ctype.h>
 #include <ifaddrs.h>
@@ -146,7 +147,13 @@ static void mdns_thread(cyg_addrword_t arg)
 	me.sin_len = sizeof me;
 	me.sin_family = AF_INET;
 	me.sin_port = htons(MDNS_PORT);
-	if (bind(s, (struct sockaddr *)&me, sizeof me) < 0) { mdns_state = "bind failed"; diag_printf("mdns: bind failed\n"); close(s); return; }
+	/* Without any IPv4 address yet (repeater waiting for its DHCP lease) the
+	 * stack refuses even INADDR_ANY with EADDRNOTAVAIL: retry until it binds. */
+	while (bind(s, (struct sockaddr *)&me, sizeof me) < 0) {
+		if (strcmp(mdns_state, "bind failed")) diag_printf("mdns: bind failed (errno %d), retrying\n", errno);
+		mdns_state = "bind failed";
+		cyg_thread_delay(500);
+	}
 	mdns_state = "listening";
 	{
 		unsigned char ttl = 255;
