@@ -69,7 +69,7 @@ int sched_tz(void)
 
 static cyg_handle_t sched_handle;
 static cyg_thread sched_obj;
-static char sched_stack[3072];
+static char sched_stack[12288]; /* sntp_sync (DNS + UDP) runs on this stack; 3 KB overflowed into the neighbouring thread objects */
 
 static void sched_thread(cyg_addrword_t arg)
 {
