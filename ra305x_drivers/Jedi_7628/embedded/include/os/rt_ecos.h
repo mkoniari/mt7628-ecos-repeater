@@ -675,20 +675,21 @@ extern volatile UINT32 nettask_schedule;
 					
 #else 
 
-extern void spl_debug(void);
+/* Runs in interrupt context: never print here. A full mailbox (burst of
+ * Wi-Fi interrupts) used to print + spl_debug() from the ISR and crash the
+ * system (TLBL in _vprintf). Drop the request and count it instead; the
+ * net task drains the mailbox and the next interrupt reschedules the work. */
+extern volatile unsigned int rt_nettask_drops;
 #define tasklet_hi_schedule(_pTask)					                        						\
 	do{																		                        \
 		cyg_bool_t _retVal = 0;											                        \
 		POS_COOKIE pOSCookie = (POS_COOKIE) ((PRTMP_ADAPTER) ((_pTask)->data))->OS_Cookie;             \
         if (pOSCookie->nettask_handle != 0)                                                      \
     		_retVal = cyg_mbox_tryput(pOSCookie->nettask_handle, (void*) (_pTask));                    \
-		else 																                        \
-        	DBGPRINT_ERR(("NetTask(%s) nettask_handle is null!\n", (char *)((_pTask)->taskName)));	\
 		if (_retVal == 1)												                        \
 			(_pTask)->taskStatus = RTMP_NET_TASK_PENDING;					                        \
 		else																                        \
-        {DBGPRINT_ERR(("NetTask(%s) add failed!\n", (char *)((_pTask)->taskName)));	\
-        spl_debug();}\
+			rt_nettask_drops++;												\
 	}while(0)
 	
 #endif		//ECOS_NETTASK_SCHDULE_NEW
