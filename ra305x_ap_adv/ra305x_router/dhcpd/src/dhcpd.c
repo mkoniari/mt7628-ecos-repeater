@@ -997,6 +997,15 @@ void DHCPD_init(void)
     if((CFG_get( CFG_LAN_DHCPD_EN, &val) == -1) || (val != 1))
         return;
 
+    /* Bridged (SYS_OPMODE 3) or LAN as DHCP client (LAN_IP_MODE 1): the LAN
+     * is the upstream network, which already has a DHCP server. A config
+     * carried over from stock firmware keeps LAN_DHCPD_EN=1; never serve
+     * leases onto the upstream LAN. */
+    if ((CFG_get(CFG_SYS_OPMODE, &val) == 0) && (val == 3))
+        return;
+    if ((CFG_get(CFG_LAN_IP_MODE, &val) == 0) && (val == 1))
+        return;
+
     dhcpd_cmd = INITIATE;
 
     if (dhcpd_running == 0)
